@@ -17,29 +17,46 @@ a{background:#fbd89e;color:#0a2132;font-weight:bold;margin:0 12px 10px 0;border-
 <footer><span>現場展示入口</span><span>請使用報告者提供的訪客碼，勿輸入私人資料。</span></footer></main>
 <noscript>請啟用 JavaScript 以取得本場展示網址。</noscript>
 <script>
-async function lookupMirror(){
-  const get=async url=>{
+let known=null,lastApi=0,started=Date.now()
+async function lookupMirror(force=false){
+  async function get(url){
     const controller=new AbortController()
-    const timeout=setTimeout(()=>controller.abort(),7000)
+    const timeout=setTimeout(()=>controller.abort(),5500)
     try{
       const response=await fetch(url,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal})
       if(!response.ok)throw Error('unavailable')
       return await response.json()
     }finally{clearTimeout(timeout)}
   }
-  const state=await get('https://raw.githubusercontent.com/ChunYang0808/MirrorOS-Live/live/status.json?t='+Date.now())
+  async function valid(state){
+    if(!state||typeof state.url!=='string'||!/^https:\/\/[a-z0-9-]{1,63}\.trycloudflare\.com$/.test(state.url)||!/^[0-9a-f]{32}$/.test(state.session))return false
+    try{return (await get(state.url+'/mirror-live.json?t='+Date.now())).session===state.session}catch{return false}
+  }
+  if(!force&&known&&await valid(known))return known.url
+  const ended=!!known
+  known=null
+  const raw=get('https://raw.githubusercontent.com/ChunYang0808/MirrorOS-Live/live/status.json?t='+Date.now()).catch(()=>null)
+  let state
+  if(force||ended||Date.now()-lastApi>(Date.now()-started<90000?14000:75000)){
+    lastApi=Date.now()
+    try{
+      const info=await get('https://api.github.com/repos/ChunYang0808/MirrorOS-Live/contents/status.json?ref=live&t='+lastApi)
+      state=JSON.parse(atob(info.content))
+    }catch{}
+  }
+  if(!state)state=await raw
+  if(!state)throw Error('unavailable')
   if(state.url===null)return ''
-  if(typeof state.url!=='string'||!/^https:\/\/[a-z0-9-]{1,63}\.trycloudflare\.com$/.test(state.url)||!/^[0-9a-f]{32}$/.test(state.session))throw Error('bad state')
-  const probe=await get(state.url+'/mirror-live.json?t='+Date.now())
-  if(probe.session!==state.session)throw Error('stale')
+  if(!await valid(state))throw Error('stale')
+  known=state
   return state.url
 }
 const state=document.querySelector('#state'),desc=document.querySelector('#desc'),enter=document.querySelector('#enter'),again=document.querySelector('#again')
-async function check(){
+async function check(force=false){
  if(again.disabled)return
  again.disabled=true
  try{
-  const u=await lookupMirror()
+  const u=await lookupMirror(force===true)
   enter.hidden=!u
   if(u)enter.href=u;else enter.removeAttribute('href')
   state.classList.toggle('on',!!u)
@@ -51,7 +68,7 @@ async function check(){
   desc.textContent='請確認網路連線，稍後再試。也可以掃描報告者電腦上的 QR Code。'
  }finally{again.disabled=false}
 }
-again.onclick=check;check();setInterval(()=>{if(!document.hidden)check()},15000)
+again.onclick=()=>check(true);check();setInterval(()=>{if(!document.hidden)check()},15000)
 addEventListener('pageshow',e=>{if(e.persisted)check()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})
 </script></body></html>
