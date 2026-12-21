@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>MirrorOS｜現代魔鏡現場展示</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 38%,#203953,#0b192a 48%,#050e1b);color:#f5f4ef;font:17px/1.75 "Microsoft JhengHei","PingFang TC",sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(87%,940px);padding:48px 0}header,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;font-size:14px;color:#c3d2df}
+section{margin:clamp(58px,12vh,155px) 0;position:relative}h1{font:normal clamp(58px,10vw,114px)/1 Georgia,serif;letter-spacing:-.05em;margin:18px 0}h2{letter-spacing:.2em;font-size:clamp(26px,5vw,38px);margin:0}
+p{color:#d6e4ed;max-width:31em;margin:28px 0}#state{color:#ffcf88}#state.on{color:#85e1d7}#state:before{content:"● ";font-size:12px}button,a{font:inherit;display:inline-block;cursor:pointer;padding:10px 21px;color:#fff;background:transparent;border:1px solid #9aafbe;border-radius:7px;text-decoration:none}
+a{background:#fbd89e;color:#0a2132;font-weight:bold;margin:0 12px 10px 0;border-color:#fbd89e}button:disabled{opacity:.6}footer{border-top:1px solid #ffffff33;padding-top:20px}small{letter-spacing:3px}#pet{width:min(25vw,240px);position:absolute;right:2%;top:13%;pointer-events:none}#pet svg{width:100%;overflow:visible} [hidden]{display:none!important}@media(max-width:780px){#pet{top:6px;right:0;width:19vw}p{margin-top:30px}section{margin:72px 0}header{font-size:13px}h1{font-size:13.5vw}}
+</style></head><body>
+<main><header><small>國立金門大學　現代程式語言</small><span role="status" id="state">正在確認展示狀態</span></header>
+<section><h1>MirrorOS</h1><h2>現代魔鏡</h2>
+<p id="desc">正在確認魔鏡是否已啟動，請稍候。</p>
+<a hidden id="enter" rel="noreferrer noopener">進入魔鏡 ↗</a><button id="again">重新檢查</button></section>
+<footer><span>現場展示入口</span><span>請使用報告者提供的訪客碼，勿輸入私人資料。</span></footer></main>
+<noscript>請啟用 JavaScript 以取得本場展示網址。</noscript>
+<script>
+let known=null,lastApi=0,started=Date.now()
+async function lookupMirror(force=false){
+  async function get(url){
+    const controller=new AbortController()
+    const timeout=setTimeout(()=>controller.abort(),5500)
+    try{
+      const response=await fetch(url,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal})
+      if(!response.ok)throw Error('unavailable')
+      return await response.json()
+    }finally{clearTimeout(timeout)}
+  }
+  async function valid(state){
+    if(!state||typeof state.url!=='string'||!/^https:\/\/[a-z0-9-]{1,63}\.trycloudflare\.com$/.test(state.url)||!/^[0-9a-f]{32}$/.test(state.session))return false
+    try{return (await get(state.url+'/mirror-live.json?t='+Date.now())).session===state.session}catch{return false}
+  }
+  if(!force&&known&&await valid(known))return known.url
+  const ended=!!known
+  known=null
+  const raw=get('https://raw.githubusercontent.com/ChunYang0808/MirrorOS-Live/live/status.json?t='+Date.now()).catch(()=>null)
+  let state
+  if(force||ended||Date.now()-lastApi>(Date.now()-started<90000?14000:75000)){
+    lastApi=Date.now()
+    try{
+      const info=await get('https://api.github.com/repos/ChunYang0808/MirrorOS-Live/contents/status.json?ref=live&t='+lastApi)
+      state=JSON.parse(atob(info.content))
+    }catch{}
+  }
+  if(!state)state=await raw
+  if(!state)throw Error('unavailable')
+  if(state.url===null)return ''
+  if(!await valid(state))throw Error('stale')
+  known=state
+  return state.url
+}
+const state=document.querySelector('#state'),desc=document.querySelector('#desc'),enter=document.querySelector('#enter'),again=document.querySelector('#again')
+async function check(force=false){
+ if(again.disabled)return
+ again.disabled=true
+ try{
+  const u=await lookupMirror(force===true)
+  enter.hidden=!u
+  if(u)enter.href=u;else enter.removeAttribute('href')
+  state.classList.toggle('on',!!u)
+  state.textContent=u?'展示已上線':'展示尚未開放'
+  desc.textContent=u?'輸入訪客碼後，試著問「今天出門要帶傘嗎？」或輸入「放煙火」。':'展示開放後，這裡會自動出現入口。請保留這個分頁。'
+ }catch{
+  enter.hidden=true;enter.removeAttribute('href');state.classList.remove('on')
+  state.textContent='暫時無法確認連線'
+  desc.textContent='請確認網路連線，稍後再試。也可以掃描報告者電腦上的 QR Code。'
+ }finally{again.disabled=false}
+}
+again.onclick=()=>check(true);check();setInterval(()=>{if(!document.hidden)check()},15000)
+addEventListener('pageshow',e=>{if(e.persisted)check()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})
+</script></body></html>
