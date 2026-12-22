@@ -14,7 +14,7 @@ a{background:#fbd89e;color:#0a2132;font-weight:bold;margin:0 12px 10px 0;border-
 <section><h1>MirrorOS</h1><h2>現代魔鏡</h2>
 <p id="desc">正在確認魔鏡是否已啟動，請稍候。</p>
 <a hidden id="enter" rel="noreferrer noopener">進入魔鏡 ↗</a><button id="again">重新檢查</button></section>
-<footer><span>現場展示入口</span><span>由報告者操作，請勿輸入個人資料。</span></footer></main>
+<footer><span>現場展示入口</span><span>請勿輸入個人資料。</span></footer></main>
 <noscript>請啟用 JavaScript 以取得本場展示網址。</noscript>
 <script>
 let known=null,lastApi=0,started=Date.now()
@@ -61,11 +61,11 @@ async function check(force=false){
   if(u)enter.href=u;else enter.removeAttribute('href')
   state.classList.toggle('on',!!u)
   state.textContent=u?'展示已上線':'展示尚未開放'
-  desc.textContent=u?'由報告者登入後，試著問「今天出門要帶傘嗎？」或輸入「放煙火」。':'展示開放後，這裡會自動出現入口。請保留這個分頁。'
+  desc.textContent=u?'試著問「今天出門要帶傘嗎？」或輸入「放煙火」。':'展示開放後，這裡會自動出現入口。請保留這個分頁。'
  }catch{
   enter.hidden=true;enter.removeAttribute('href');state.classList.remove('on')
   state.textContent='暫時無法確認連線'
-  desc.textContent='請確認網路連線，稍後再試。也可以掃描報告者電腦上的 QR Code。'
+  desc.textContent='請確認網路連線，稍後再試。也可以掃描展示電腦上的 QR Code。'
  }finally{again.disabled=false}
 }
 again.onclick=()=>check(true);check();setInterval(()=>{if(!document.hidden)check()},15000)

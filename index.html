@@ -2854,7 +2854,7 @@ function paintEntry(u,message){
  $('#swap').hidden=false;$('#swap').textContent=message
  const qr=qrcode(0,'M');qr.addData(u||entrance);qr.make()
  $('#qr').hidden=false
- $('#qr').innerHTML=qr.createSvgTag(7,28)+(u?'現場展示 · 報告者操作':'掃碼開啟展示入口')
+ $('#qr').innerHTML=qr.createSvgTag(7,28)+(u?'掃碼開啟魔鏡':'掃碼開啟展示入口')
 }
 async function syncEntry(){
  if(checking||manual||index!==10||document.hidden)return
