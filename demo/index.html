@@ -9,12 +9,12 @@ main{width:min(87%,940px);padding:48px 0}header,footer{display:flex;align-items:
 section{margin:clamp(58px,12vh,155px) 0;position:relative}h1{font:normal clamp(58px,10vw,114px)/1 Georgia,serif;letter-spacing:-.05em;margin:18px 0}h2{letter-spacing:.2em;font-size:clamp(26px,5vw,38px);margin:0}
 p{color:#d6e4ed;max-width:31em;margin:28px 0}#state{color:#ffcf88}#state.on{color:#85e1d7}#state:before{content:"● ";font-size:12px}button,a{font:inherit;display:inline-block;cursor:pointer;padding:10px 21px;color:#fff;background:transparent;border:1px solid #9aafbe;border-radius:7px;text-decoration:none}
 a{background:#fbd89e;color:#0a2132;font-weight:bold;margin:0 12px 10px 0;border-color:#fbd89e}button:disabled{opacity:.6}footer{border-top:1px solid #ffffff33;padding-top:20px}small{letter-spacing:3px}#pet{width:min(25vw,240px);position:absolute;right:2%;top:13%;pointer-events:none}#pet svg{width:100%;overflow:visible} [hidden]{display:none!important}@media(max-width:780px){#pet{top:6px;right:0;width:19vw}p{margin-top:30px}section{margin:72px 0}header{font-size:13px}h1{font-size:13.5vw}}
-</style></head><body>
+#desc:empty{visibility:hidden;height:0;margin:24px 0 0}</style></head><body>
 <main><header><small>國立金門大學　現代程式語言</small><span role="status" id="state">正在確認展示狀態</span></header>
 <section><h1>MirrorOS</h1><h2>現代魔鏡</h2>
-<p id="desc">正在確認魔鏡是否已啟動，請稍候。</p>
+<p id="desc">連線中…</p>
 <a hidden id="enter" rel="noreferrer noopener">進入魔鏡 ↗</a><button id="again">重新檢查</button></section>
-<footer><span>現場展示入口</span><span>請勿輸入個人資料。</span></footer></main>
+<footer><span>現場展示入口</span><span>請勿輸入個資。</span></footer></main>
 <noscript>請啟用 JavaScript 以取得本場展示網址。</noscript>
 <script>
 let known=null,lastApi=0,started=Date.now()
@@ -61,11 +61,11 @@ async function check(force=false){
   if(u)enter.href=u;else enter.removeAttribute('href')
   state.classList.toggle('on',!!u)
   state.textContent=u?'展示已上線':'展示尚未開放'
-  desc.textContent=u?'試著問「今天出門要帶傘嗎？」或輸入「放煙火」。':'展示開放後，這裡會自動出現入口。請保留這個分頁。'
+  desc.textContent=u?'':'上線後會自動顯示入口。'
  }catch{
   enter.hidden=true;enter.removeAttribute('href');state.classList.remove('on')
   state.textContent='暫時無法確認連線'
-  desc.textContent='請確認網路連線，稍後再試。也可以掃描展示電腦上的 QR Code。'
+  desc.textContent='請檢查網路後再試。'
  }finally{again.disabled=false}
 }
 again.onclick=()=>check(true);check();setInterval(()=>{if(!document.hidden)check()},15000)
